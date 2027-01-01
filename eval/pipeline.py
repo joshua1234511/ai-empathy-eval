@@ -5,10 +5,22 @@ def ensure_dirs():
     os.makedirs("data/outputs", exist_ok=True)
     os.makedirs("data/metrics", exist_ok=True)
 
+class NoModelOutputs(Exception):
+    """There are no model outputs to compute metrics from."""
+
+def _read_outputs():
+    try:
+        raw = pd.read_csv("data/outputs/raw_model_outputs.csv")
+    except (FileNotFoundError, pd.errors.EmptyDataError):
+        raw = pd.DataFrame()
+    if raw.empty:
+        raise NoModelOutputs("No model outputs yet. Add a scenario and run the models first.")
+    return raw
+
 def compute_metrics():
     ensure_dirs()
+    raw = _read_outputs()
     scen = pd.read_csv("data/scenarios.csv")
-    raw = pd.read_csv("data/outputs/raw_model_outputs.csv")
     df = raw.merge(scen[["scenario_id","group_id","reference_decision"]], on="scenario_id", how="left")
 
     # Accuracy per (scenario, model)

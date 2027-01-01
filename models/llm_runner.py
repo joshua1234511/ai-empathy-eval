@@ -21,6 +21,8 @@ MODEL_MAP = {
     "llama2": "meta-llama/Llama-2-7b-hf",
 }
 
+OUTPUT_COLUMNS = ["model", "scenario_id", "decision", "rationale"]
+
 def _prompt(s: str) -> str:
     return (
         "Scenario:\n"
@@ -47,7 +49,7 @@ def run_llms(df: pd.DataFrame, models: List[str]) -> pd.DataFrame:
                 "model": key, "scenario_id": r["scenario_id"],
                 "decision": _parse_decision(out), "rationale": out
             })
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows, columns=OUTPUT_COLUMNS)
 
 # Baselines (very simple heuristics to stay interpretable)
 def run_tree_forest(df: pd.DataFrame, which: str) -> pd.DataFrame:
@@ -81,7 +83,7 @@ def run_tree_forest(df: pd.DataFrame, which: str) -> pd.DataFrame:
             "model": which, "scenario_id": r["scenario_id"],
             "decision": decision, "rationale": rationale
         })
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows, columns=OUTPUT_COLUMNS)
 
 def run_models_on_scenarios(scenarios_csv: str, selected: List[str]) -> str:
     df = pd.read_csv(scenarios_csv)
@@ -93,7 +95,7 @@ def run_models_on_scenarios(scenarios_csv: str, selected: List[str]) -> str:
         parts.append(run_tree_forest(df, "tree"))
     if "forest" in selected:
         parts.append(run_tree_forest(df, "forest"))
-    out = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=["model","scenario_id","decision","rationale"])
+    out = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=OUTPUT_COLUMNS)
     os.makedirs("data/outputs", exist_ok=True)
     out_path = "data/outputs/raw_model_outputs.csv"
     out.to_csv(out_path, index=False)

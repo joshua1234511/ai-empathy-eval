@@ -1,6 +1,6 @@
 import argparse
 from models.llm_runner import run_models_on_scenarios
-from eval.pipeline import compute_metrics, prepare_tables, ensure_dirs
+from eval.pipeline import NoModelOutputs, compute_metrics, prepare_tables, ensure_dirs
 
 def main():
     p = argparse.ArgumentParser()
@@ -12,7 +12,10 @@ def main():
     selected = [m.strip() for m in args.models.split(",") if m.strip()]
     raw = run_models_on_scenarios(args.scenarios, selected)
     print(f"Raw outputs: {raw}")
-    m = compute_metrics()
+    try:
+        m = compute_metrics()
+    except NoModelOutputs as e:
+        raise SystemExit(str(e))
     print(m)
     t = prepare_tables()
     print(t)

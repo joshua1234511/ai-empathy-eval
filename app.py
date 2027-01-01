@@ -3,7 +3,7 @@ import pandas as pd
 import streamlit as st
 from dotenv import load_dotenv
 from models.llm_runner import run_models_on_scenarios
-from eval.pipeline import compute_metrics, prepare_tables, ensure_dirs
+from eval.pipeline import NoModelOutputs, compute_metrics, prepare_tables, ensure_dirs
 
 load_dotenv()
 
@@ -16,8 +16,8 @@ SCENARIO_PATH = "data/scenarios.csv"
 
 # --- Sidebar: Model selection ---
 st.sidebar.header("Models")
-use_gptj = st.sidebar.checkbox("GPT-J (6B)", value=True)
-use_bloomz = st.sidebar.checkbox("BLOOMZ (7B1)", value=True)
+use_gptj = st.sidebar.checkbox("GPT-J (6B)", value=False)
+use_bloomz = st.sidebar.checkbox("BLOOMZ (7B1)", value=False)
 use_llama2 = st.sidebar.checkbox("LLaMA 2 (7B)", value=False)
 use_tree = st.sidebar.checkbox("Decision Tree (baseline)", value=False)
 use_forest = st.sidebar.checkbox("Random Forest (baseline)", value=False)
@@ -69,6 +69,8 @@ if st.button("Run selected models on all scenarios"):
     if use_forest: selected.append("forest")
     if not selected:
         st.error("Please select at least one model.")
+    elif df.empty:
+        st.error("Please add at least one scenario first.")
     else:
         with st.spinner("Running models..."):
             raw_path = run_models_on_scenarios("data/scenarios.csv", selected)
@@ -77,10 +79,14 @@ if st.button("Run selected models on all scenarios"):
 # --- Compute metrics and prep tables ---
 st.subheader("Metrics & Tables")
 if st.button("Compute metrics and prepare Tables A/B/C"):
-    paths = compute_metrics()
-    tpaths = prepare_tables()
-    st.success("Metrics & tables generated.")
-    st.write(paths)
-    st.write(tpaths)
+    try:
+        paths = compute_metrics()
+    except NoModelOutputs as e:
+        st.error(str(e))
+    else:
+        tpaths = prepare_tables()
+        st.success("Metrics & tables generated.")
+        st.write(paths)
+        st.write(tpaths)
 
 st.info("Outputs are written to data/outputs and data/metrics. Tables are saved to data/results_table_*.csv")
