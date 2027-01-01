@@ -1,9 +1,10 @@
-Flask
-Flask-Cors
-Flask-SQLAlchemy
-Flask-JWT-Extended
-transformers
-torch
-scikit-learn
-pandas
-python-dotenv
+# The API only. The model libraries (torch, transformers and others) are in
+# ../requirements.txt: install those too once ml_models.py runs real models.
+Flask>=3.0,<4
+Flask-Cors>=5.0,<7
+Flask-SQLAlchemy>=3.1,<4
+Flask-JWT-Extended>=4.6,<5
+python-dotenv>=1.0.1,<2
+
+# Tests
+pytest>=8.0
