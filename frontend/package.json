@@ -34,5 +34,12 @@
       "last 1 firefox version",
       "last 1 safari version"
     ]
+  },
+  "overrides": {
+    "@svgr/webpack": "^8.1.0",
+    "svgo": "^4.1.0",
+    "css-select": "^7.0.0",
+    "htmlparser2": "^12.0.0",
+    "domutils": "^4.1.0"
   }
 }
