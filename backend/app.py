@@ -2,6 +2,7 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
 from flask_jwt_extended import JWTManager, jwt_required, get_jwt_identity
+from sqlalchemy.exc import IntegrityError
 from config import Config
 from models import db, User, Scenario, ModelOutput, HumanRating
 from auth import auth_bp
@@ -14,8 +15,7 @@ CORS(app)
 jwt = JWTManager(app)
 app.register_blueprint(auth_bp, url_prefix='/api/auth')
 
-@app.before_first_request
-def create_tables():
+with app.app_context():
     db.create_all()
 
 @app.route('/api/evaluate', methods=['POST'])
@@ -38,9 +38,25 @@ def evaluate():
 def rate():
     data = request.json
     user = User.query.filter_by(username=get_jwt_identity()).first()
-    rating = HumanRating(scenario_id=data['scenario_id'], model=data['model'], empathy=data['empathy'], explanation=data['explanation'], user_id=user.id)
-    db.session.add(rating)
-    db.session.commit()
+    key = (user.id, data['scenario_id'], data['model'])
+    # One rating per user, scenario and model: sending it again updates it.
+    rating = HumanRating.find(*key)
+    if rating is None:
+        rating = HumanRating(user_id=user.id, scenario_id=data['scenario_id'], model=data['model'])
+        db.session.add(rating)
+    rating.empathy = data['empathy']
+    rating.explanation = data['explanation']
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # A parallel request stored the same rating first: update that one.
+        db.session.rollback()
+        rating = HumanRating.find(*key)
+        if rating is None:
+            raise
+        rating.empathy = data['empathy']
+        rating.explanation = data['explanation']
+        db.session.commit()
     return jsonify({'msg': 'Rating saved'})
 
 @app.route('/api/results/<int:scenario_id>', methods=['GET'])

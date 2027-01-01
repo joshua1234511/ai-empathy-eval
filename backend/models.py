@@ -30,9 +30,16 @@ class ModelOutput(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'))
 
 class HumanRating(db.Model):
+    __table_args__ = (
+        db.UniqueConstraint('user_id', 'scenario_id', 'model', name='uq_human_rating'),
+    )
     id = db.Column(db.Integer, primary_key=True)
     scenario_id = db.Column(db.Integer, db.ForeignKey('scenario.id'))
     model = db.Column(db.String(50))
     empathy = db.Column(db.Integer)
     explanation = db.Column(db.Integer)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+
+    @staticmethod
+    def find(user_id, scenario_id, model):
+        return HumanRating.query.filter_by(user_id=user_id, scenario_id=scenario_id, model=model).first()
